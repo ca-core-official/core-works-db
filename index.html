@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CORE Works | 求人データベース</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Playfair+Display:ital,wght@1,700&family=Barlow:wght@700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--coral:#E8513A;--coral-pale:#FBE8E4;--bg:#FDF8F3;--bg2:#F5EDE4;--white:#fff;--text:#1A1209;--text2:#7A6F65;--text3:#B5ADA4;--border:#E8DDD2;--border2:#D4C8BC;--r-lg:14px;--r-md:8px;--r-pill:100px}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.65;min-height:100vh}
+.login-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:var(--bg);padding:20px}
+.login-box{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r-lg);padding:40px 48px;width:380px;max-width:100%;text-align:center}
+.login-logo{display:flex;align-items:baseline;gap:8px;justify-content:center;margin-bottom:8px}
+.login-logo .lc{font-family:'Barlow',sans-serif;font-size:26px;font-weight:800;letter-spacing:.16em;color:var(--text)}
+.login-logo .lw{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;font-style:italic;color:var(--coral)}
+.login-sub{font-size:12px;color:var(--text2);margin-bottom:28px}
+.login-label{font-size:11px;font-weight:700;color:var(--text2);letter-spacing:.07em;text-transform:uppercase;font-family:'Barlow',sans-serif;display:block;text-align:left;margin-bottom:5px}
+.login-input{width:100%;padding:10px 14px;font-size:14px;font-family:'Noto Sans JP',sans-serif;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--bg);color:var(--text);transition:border-color .15s;margin-bottom:16px;letter-spacing:.1em}
+.login-input:focus{outline:none;border-color:var(--coral);background:var(--white)}
+.login-btn{width:100%;padding:11px;font-size:14px;font-weight:700;font-family:'Noto Sans JP',sans-serif;border:none;border-radius:var(--r-pill);background:var(--coral);color:#fff;cursor:pointer;transition:opacity .15s}
+.login-btn:hover{opacity:.88}
+.login-err{font-size:12px;color:#c0392b;margin-top:10px;min-height:18px}
+.app{display:none}.app.on{display:block}
+.wrap{width:100%;max-width:1100px;margin:0 auto;padding:0 40px 60px}
+.header{display:flex;align-items:center;justify-content:space-between;padding:20px 0 18px;border-bottom:2px solid var(--coral);margin-bottom:32px}
+.logo{display:flex;align-items:baseline;gap:8px}
+.logo-core{font-family:'Barlow',sans-serif;font-size:22px;font-weight:800;letter-spacing:.16em;color:var(--text)}
+.logo-works{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;font-style:italic;color:var(--coral)}
+.header-right{display:flex;gap:10px;align-items:center}
+.logout-btn{font-size:12px;color:var(--text2);border:none;background:none;cursor:pointer;font-family:'Noto Sans JP',sans-serif}
+.logout-btn:hover{color:var(--coral)}
+.statbar{background:var(--coral);border-radius:var(--r-lg);padding:20px 32px;margin-bottom:28px;display:flex;align-items:center;color:#fff}
+.s-block{display:flex;flex-direction:column;gap:4px;flex:1}
+.s-num{font-family:'Barlow',sans-serif;font-size:32px;font-weight:800;line-height:1}
+.s-lbl{font-size:11px;font-weight:500;opacity:.8;letter-spacing:.08em;text-transform:uppercase}
+.s-div{width:1px;height:44px;background:rgba(255,255,255,.25);margin:0 32px}
+.search-panel{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r-lg);padding:20px 24px;margin-bottom:20px}
+.sp-section{margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.sp-section:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.sp-title{font-family:'Barlow',sans-serif;font-size:11px;font-weight:800;color:var(--coral);text-transform:uppercase;letter-spacing:.12em;margin-bottom:12px}
+.search-row{display:flex;gap:10px;align-items:center}
+.search-icon-wrap{position:relative;flex:1}
+.search-icon-wrap i{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;color:var(--text3);pointer-events:none}
+.search-input{width:100%;padding:10px 12px 10px 36px;font-size:13px;font-family:'Noto Sans JP',sans-serif;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--bg);color:var(--text);transition:border-color .15s}
+.search-input:focus{outline:none;border-color:var(--coral);background:var(--white)}
+.sel-wrap{position:relative;min-width:160px}
+.sel-wrap i.si{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--text3);pointer-events:none;z-index:1}
+.sel-wrap i.sa{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--text3);pointer-events:none}
+.fsel{width:100%;padding:9px 28px 9px 32px;font-size:13px;font-family:'Noto Sans JP',sans-serif;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--bg);color:var(--text);cursor:pointer;appearance:none;transition:border-color .15s}
+.fsel:focus{outline:none;border-color:var(--coral)}
+.fsel.on{border-color:var(--coral);background:var(--coral-pale);color:var(--coral);font-weight:700}
+.salary-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.salary-row input{width:90px;padding:8px 10px;font-size:13px;font-family:'Noto Sans JP',sans-serif;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--bg);color:var(--text)}
+.salary-row input:focus{outline:none;border-color:var(--coral)}
+.salary-row span{font-size:13px;color:var(--text2)}
+.cond-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cond-row{display:flex;align-items:flex-start;gap:8px}
+.cond-label{font-size:12px;font-weight:700;color:var(--text2);white-space:nowrap;min-width:80px;padding-top:4px}
+.cond-checks{display:flex;flex-wrap:wrap;gap:6px}
+.chk-btn{padding:4px 12px;font-size:12px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--white);color:var(--text2);cursor:pointer;transition:all .15s;font-family:'Noto Sans JP',sans-serif;user-select:none}
+.chk-btn:hover{border-color:var(--coral);color:var(--coral)}
+.chk-btn.on{background:var(--coral);color:#fff;border-color:var(--coral)}
+.tag-group-name{font-size:11px;color:var(--text2);font-weight:500;margin-bottom:6px}
+.tag-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tchip{padding:5px 14px;font-size:12px;font-weight:500;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--white);color:var(--text2);cursor:pointer;transition:all .15s;font-family:'Noto Sans JP',sans-serif}
+.tchip:hover{border-color:var(--coral);color:var(--coral)}
+.tchip.on{background:var(--coral);color:#fff;border-color:var(--coral)}
+.filter-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px;min-height:24px}
+.filter-pill{display:flex;align-items:center;gap:5px;padding:3px 10px 3px 12px;font-size:12px;font-weight:500;border-radius:var(--r-pill);background:var(--coral-pale);color:#99352A}
+.filter-pill button{border:none;background:none;cursor:pointer;color:#99352A;font-size:14px;line-height:1;padding:0;margin-left:2px}
+.filter-clear{padding:3px 12px;font-size:12px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:none;color:var(--text2);cursor:pointer;font-family:'Noto Sans JP',sans-serif}
+.filter-clear:hover{border-color:var(--coral);color:var(--coral)}
+.result-count{font-size:12px;color:var(--text2);margin-left:auto}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.ccard{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r-lg);padding:22px 24px;cursor:pointer;transition:all .2s}
+.ccard:hover{border-color:var(--coral);box-shadow:0 4px 24px rgba(232,81,58,.09)}
+.ccard-name{font-family:'Barlow',sans-serif;font-size:18px;font-weight:800;letter-spacing:.03em;margin-bottom:3px}
+.ccard-sub{font-size:12px;color:var(--text2);margin-bottom:10px}
+.ccard-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.ccard-meta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.cmeta{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:4px}
+.ccard-rec{font-size:12px;color:var(--text2);line-height:1.7;padding-top:10px;border-top:1px solid var(--border)}
+.pos-row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.pos-badge{display:inline-block;padding:3px 12px;font-size:11px;font-weight:700;border-radius:var(--r-pill);background:var(--coral-pale);color:#99352A}
+.tag{display:inline-block;padding:3px 10px;font-size:11px;font-weight:500;border-radius:var(--r-pill)}
+.tc{background:var(--coral-pale);color:#99352A}.tg{background:var(--bg2);color:var(--text2)}
+.tb{background:#E8F0FE;color:#1A4FAA}.tt{background:#E2F5EE;color:#0F6040}
+.ta{background:#FEF3CD;color:#7A5000}.tp{background:#FDE8F3;color:#8A2050}.ts{background:#F0EBF8;color:#5C3D8F}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;color:var(--text3);font-size:13px;gap:10px;text-align:center;grid-column:1/-1}
+.empty i{font-size:36px;opacity:.35}
+.bp{font-family:'Noto Sans JP',sans-serif;padding:9px 20px;font-size:13px;font-weight:700;border:none;border-radius:var(--r-pill);background:var(--coral);color:#fff;cursor:pointer;transition:opacity .15s}
+.bp:hover{opacity:.88}
+.bo{font-family:'Noto Sans JP',sans-serif;padding:9px 20px;font-size:13px;font-weight:500;border:1.5px solid var(--border2);border-radius:var(--r-pill);background:var(--white);color:var(--text);cursor:pointer;transition:all .15s}
+.bo:hover{border-color:var(--coral);color:var(--coral)}
+.bsm{font-family:'Noto Sans JP',sans-serif;padding:5px 13px;font-size:12px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:none;color:var(--text2);cursor:pointer;transition:all .15s}
+.bsm:hover{border-color:var(--coral);color:var(--coral)}
+.bdanger:hover{border-color:#c0392b!important;color:#c0392b!important}
+.detail-wrap{background:var(--white);border:1.5px solid var(--border);border-radius:var(--r-lg);padding:32px 36px}
+.back-btn{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);cursor:pointer;border:none;background:none;font-family:'Noto Sans JP',sans-serif;margin-bottom:20px}
+.back-btn:hover{color:var(--coral)}
+.d-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:16px}
+.d-name{font-family:'Barlow',sans-serif;font-size:26px;font-weight:800;letter-spacing:.03em}
+.d-sub{font-size:13px;color:var(--text2);margin-top:4px}
+.section{margin-top:24px;padding-top:24px;border-top:1.5px solid var(--border)}
+.slabel{font-family:'Barlow',sans-serif;font-size:11px;font-weight:800;color:var(--coral);text-transform:uppercase;letter-spacing:.14em;margin-bottom:12px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.ik{font-size:11px;color:var(--text3);margin-bottom:3px}
+.iv{font-size:13px;font-weight:500}
+.iv a{color:var(--coral);text-decoration:none}
+.iv a:hover{text-decoration:underline}
+.rec-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:4px}
+.rec-card{background:var(--coral-pale);border-radius:var(--r-md);padding:18px 18px 16px}
+.rec-card-num{font-family:'Barlow',sans-serif;font-size:13px;font-weight:800;color:var(--coral);letter-spacing:.1em;margin-bottom:6px}
+.rec-card-title{font-size:14px;font-weight:700;color:var(--text);line-height:1.5;margin-bottom:8px}
+.rec-card-body{font-size:12px;color:var(--text2);line-height:1.8;padding-top:8px;border-top:1px solid rgba(232,81,58,.2)}
+.pos-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.pos-card{border:1.5px solid var(--border);border-radius:var(--r-md);padding:16px 20px;background:var(--bg)}
+.pos-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;gap:10px}
+.pos-title-text{font-family:'Barlow',sans-serif;font-size:15px;font-weight:700}
+.pos-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.pos-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.pos-note{font-size:12px;color:var(--text2);line-height:1.7;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+.st-on{background:#E2F5EE;color:#0F6040}.st-sel{background:#FEF3CD;color:#7A5000}
+.st-pause{background:#F0EEE8;color:#7A6F65}.st-close{background:#FCE8E6;color:#A0352A}
+.url-item{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);font-size:13px;margin-top:6px;background:var(--bg)}
+.url-item a{color:var(--coral);text-decoration:none;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.url-item a:hover{text-decoration:underline}
+.mover{display:none;position:fixed;inset:0;background:rgba(26,18,9,.42);z-index:200;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto}
+.mover.open{display:flex}
+.modal{background:var(--white);border-radius:var(--r-lg);border:1.5px solid var(--border);padding:28px 32px;width:700px;max-width:100%;margin-bottom:40px}
+.mtitle{font-family:'Barlow',sans-serif;font-size:20px;font-weight:800;letter-spacing:.03em;margin-bottom:22px}
+.fg{margin-bottom:14px}
+.fl{font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;display:block;letter-spacing:.07em;text-transform:uppercase;font-family:'Barlow',sans-serif}
+.fi{width:100%;padding:9px 12px;font-size:13px;font-family:'Noto Sans JP',sans-serif;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--bg);color:var(--text);transition:border-color .15s}
+.fi:focus{outline:none;border-color:var(--coral);background:var(--white)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.msec{margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.msec:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+.msec-title{font-family:'Barlow',sans-serif;font-size:11px;font-weight:800;color:var(--coral);text-transform:uppercase;letter-spacing:.12em;margin-bottom:12px}
+.mchks{display:flex;flex-wrap:wrap;gap:6px}
+.mchk{padding:5px 13px;font-size:12px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--white);color:var(--text2);cursor:pointer;transition:all .15s;font-family:'Noto Sans JP',sans-serif;user-select:none}
+.mchk:hover{border-color:var(--coral);color:var(--coral)}
+.mchk.on{background:var(--coral);color:#fff;border-color:var(--coral)}
+.mfooter{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;padding-top:18px;border-top:1.5px solid var(--border)}
+.taginput-wrap{display:flex;flex-wrap:wrap;gap:5px;border:1.5px solid var(--border);border-radius:var(--r-md);padding:6px 10px;cursor:text;min-height:40px;align-items:center;background:var(--bg);transition:border-color .15s}
+.taginput-wrap:focus-within{border-color:var(--coral);background:var(--white)}
+.taginput-wrap input{border:none;outline:none;font-size:13px;background:none;color:var(--text);min-width:80px;flex:1;font-family:'Noto Sans JP',sans-serif}
+.tpill{display:flex;align-items:center;gap:4px;padding:3px 10px;font-size:12px;font-weight:500;border-radius:var(--r-pill);background:var(--coral-pale);color:#99352A}
+.tpill button{border:none;background:none;cursor:pointer;color:#99352A;font-size:14px;line-height:1;padding:0}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.ptag{padding:4px 12px;font-size:11px;font-weight:500;border:1.5px solid var(--border);border-radius:var(--r-pill);background:none;color:var(--text2);cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .15s}
+.ptag:hover{border-color:var(--coral);color:var(--coral)}
+.rec-input-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.rec-input-card{background:var(--bg2);border-radius:var(--r-md);padding:14px;border:1.5px solid transparent;transition:border-color .15s}
+.rec-input-card:focus-within{border-color:var(--coral);background:var(--white)}
+.rec-input-num{font-family:'Barlow',sans-serif;font-size:13px;font-weight:800;color:var(--coral);letter-spacing:.1em;margin-bottom:8px}
+.rec-input-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px;font-family:'Barlow',sans-serif}
+.rec-fi{width:100%;padding:7px 10px;font-size:13px;font-family:'Noto Sans JP',sans-serif;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--white);color:var(--text);font-weight:700;transition:border-color .15s}
+.rec-fi:focus{outline:none;border-color:var(--coral)}
+.rec-fi::placeholder{font-weight:400;color:var(--text3)}
+.rec-ta{width:100%;padding:7px 10px;font-size:12px;font-family:'Noto Sans JP',sans-serif;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--white);color:var(--text);resize:vertical;min-height:75px;line-height:1.7;transition:border-color .15s;margin-top:8px}
+.rec-ta:focus{outline:none;border-color:var(--coral)}
+.rec-divider{height:1px;background:var(--border);margin:8px 0}
+.required-note{font-size:11px;color:var(--coral);margin-left:4px}
+.view{display:none}.view.on{display:block}
+</style>
+</head>
+<body>
+
+<div class="login-screen" id="login-screen">
+  <div class="login-box">
+    <div class="login-logo"><span class="lc">CORE</span><span class="lw">Works</span></div>
+    <div class="login-sub">求人データベース</div>
+    <label class="login-label">アクセスコード</label>
+    <input class="login-input" id="login-input" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <button class="login-btn" onclick="doLogin()">ログイン</button>
+    <div class="login-err" id="login-err"></div>
+  </div>
+</div>
+
+<div class="app" id="app">
+<div class="wrap">
+<div class="header">
+  <div class="logo"><span class="logo-core">CORE</span><span class="logo-works">Works</span></div>
+  <div class="header-right">
+    <button class="bo" onclick="openCompanyModal()"><i class="ti ti-plus"></i> 企業を追加</button>
+    <button class="logout-btn" onclick="doLogout()"><i class="ti ti-logout"></i> ログアウト</button>
+  </div>
+</div>
+
+<div class="view on" id="v-list">
+  <div class="statbar">
+    <div class="s-block"><div class="s-num" id="st-co">0</div><div class="s-lbl">登録企業数</div></div>
+    <div class="s-div"></div>
+    <div class="s-block"><div class="s-num" id="st-pos">0</div><div class="s-lbl">総ポジション数</div></div>
+    <div class="s-div"></div>
+    <div class="s-block"><div class="s-num" id="st-open">0</div><div class="s-lbl">募集中</div></div>
+  </div>
+
+  <div class="search-panel">
+    <div class="sp-section">
+      <div class="search-row">
+        <div class="search-icon-wrap"><i class="ti ti-search"></i><input class="search-input" id="q" placeholder="企業名・勤務地・キーワードで検索…" oninput="renderList()"/></div>
+        <div class="sel-wrap"><i class="ti ti-briefcase si"></i><select class="fsel" id="shoku-sel" onchange="onFselChange('shoku-sel')"><option value="">職種 すべて</option><option>エンジニア</option><option>PM</option><option>営業</option><option>マーケター</option><option>人事・HR</option><option>コンサル</option><option>デザイナー</option><option>その他</option></select><i class="ti ti-chevron-down sa"></i></div>
+        <div class="sel-wrap"><i class="ti ti-map-pin si"></i><select class="fsel" id="loc-sel" onchange="onFselChange('loc-sel')"><option value="">勤務地 すべて</option><option>東京</option><option>大阪</option><option>名古屋</option><option>福岡</option><option>リモート</option><option>その他</option></select><i class="ti ti-chevron-down sa"></i></div>
+      </div>
+    </div>
+    <div class="sp-section">
+      <div class="sp-title">年収</div>
+      <div class="salary-row"><input type="number" id="sal-min" placeholder="下限" oninput="renderList()"/><span>万円 〜</span><input type="number" id="sal-max" placeholder="上限" oninput="renderList()"/><span>万円</span></div>
+    </div>
+    <div class="sp-section">
+      <div class="sp-title">応募資格</div>
+      <div class="cond-grid">
+        <div class="cond-row"><span class="cond-label">職種経験</span><div class="cond-checks" id="f-shokuken"><span class="chk-btn" onclick="toggleCond(this,'shokuken')">未経験OK</span><span class="chk-btn" onclick="toggleCond(this,'shokuken')">経験者のみ</span></div></div>
+        <div class="cond-row"><span class="cond-label">業種経験</span><div class="cond-checks" id="f-gyotoken"><span class="chk-btn" onclick="toggleCond(this,'gyotoken')">未経験OK</span><span class="chk-btn" onclick="toggleCond(this,'gyotoken')">経験者のみ</span></div></div>
+        <div class="cond-row"><span class="cond-label">性別</span><div class="cond-checks" id="f-gender"><span class="chk-btn" onclick="toggleCond(this,'gender')">不問</span><span class="chk-btn" onclick="toggleCond(this,'gender')">女性歓迎</span></div></div>
+        <div class="cond-row"><span class="cond-label">学歴</span><div class="cond-checks" id="f-gakureki"><span class="chk-btn" onclick="toggleCond(this,'gakureki')">不問</span><span class="chk-btn" onclick="toggleCond(this,'gakureki')">大卒以上</span></div></div>
+      </div>
+    </div>
+    <div class="sp-section">
+      <div class="sp-title">労働条件・環境</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="cond-row"><span class="cond-label">休日</span><div class="cond-checks" id="f-kyujitsu"><span class="chk-btn" onclick="toggleMulti(this,'kyujitsu')">土日祝休み</span><span class="chk-btn" onclick="toggleMulti(this,'kyujitsu')">土日休み</span><span class="chk-btn" onclick="toggleMulti(this,'kyujitsu')">週休2日</span><span class="chk-btn" onclick="toggleMulti(this,'kyujitsu')">シフト制</span></div></div>
+        <div class="cond-row"><span class="cond-label">労働環境</span><div class="cond-checks" id="f-rodokan"><span class="chk-btn" onclick="toggleMulti(this,'rodokan')">フレックス</span><span class="chk-btn" onclick="toggleMulti(this,'rodokan')">時短勤務あり</span><span class="chk-btn" onclick="toggleMulti(this,'rodokan')">副業OK</span><span class="chk-btn" onclick="toggleMulti(this,'rodokan')">リモートOK</span><span class="chk-btn" onclick="toggleMulti(this,'rodokan')">フルリモート</span><span class="chk-btn" onclick="toggleMulti(this,'rodokan')">転勤なし</span></div></div>
+        <div class="cond-row"><span class="cond-label">給与・報酬</span><div class="cond-checks" id="f-kyuyo"><span class="chk-btn" onclick="toggleMulti(this,'kyuyo')">インセンティブあり</span><span class="chk-btn" onclick="toggleMulti(this,'kyuyo')">賞与あり</span><span class="chk-btn" onclick="toggleMulti(this,'kyuyo')">ストックオプション</span></div></div>
+        <div class="cond-row"><span class="cond-label">一緒に働く人</span><div class="cond-checks" id="f-members"><span class="chk-btn" onclick="toggleMulti(this,'members')">20代が多い</span><span class="chk-btn" onclick="toggleMulti(this,'members')">30代が多い</span><span class="chk-btn" onclick="toggleMulti(this,'members')">女性が多い</span></div></div>
+        <div class="cond-row"><span class="cond-label">風土</span><div class="cond-checks" id="f-fudo"><span class="chk-btn" onclick="toggleMulti(this,'fudo')">協業・チーム型</span><span class="chk-btn" onclick="toggleMulti(this,'fudo')">個人主義・競争型</span><span class="chk-btn" onclick="toggleMulti(this,'fudo')">ロジカル重視</span><span class="chk-btn" onclick="toggleMulti(this,'fudo')">行動力重視</span></div></div>
+      </div>
+    </div>
+    <div class="sp-section">
+      <div class="sp-title">ポジションタグ</div>
+      <div class="tag-chips" id="pos-tag-strip"></div>
+    </div>
+    <div class="sp-section">
+      <div class="sp-title">企業タグ</div>
+      <div class="tag-group-name">働き方</div><div class="tag-chips" id="tg-work"></div>
+      <div class="tag-group-name" style="margin-top:8px">活躍・環境</div><div class="tag-chips" id="tg-env"></div>
+      <div class="tag-group-name" style="margin-top:8px">待遇・制度</div><div class="tag-chips" id="tg-benefit"></div>
+      <div id="tg-custom-wrap" style="display:none"><div class="tag-group-name" style="margin-top:8px">その他</div><div class="tag-chips" id="tg-custom"></div></div>
+    </div>
+  </div>
+
+  <div class="filter-bar" id="filter-bar"></div>
+  <div class="cgrid" id="clist"></div>
+</div>
+
+<div class="view" id="v-detail">
+  <button class="back-btn" onclick="showList()"><i class="ti ti-arrow-left"></i> 企業一覧に戻る</button>
+  <div id="detail-body"></div>
+</div>
+</div>
+</div>
+
+<!-- COMPANY MODAL -->
+<div class="mover" id="cm">
+<div class="modal">
+  <div class="mtitle" id="cm-title">企業情報を追加</div>
+  <div class="msec">
+    <div class="msec-title">基本情報</div>
+    <div class="fg"><label class="fl">企業名 *</label><input class="fi" id="c-name" placeholder="例: 株式会社〇〇"/></div>
+    <div class="fr"><div class="fg"><label class="fl">業種</label><select class="fi" id="c-ind"><option>IT・SaaS</option><option>コンサル</option><option>メーカー</option><option>金融</option><option>商社</option><option>医療・ヘルスケア</option><option>スタートアップ</option></select></div><div class="fg"><label class="fl">規模</label><select class="fi" id="c-size"><option>〜30名</option><option>30〜100名</option><option>100〜500名</option><option>500名〜</option></select></div></div>
+    <div class="fr"><div class="fg"><label class="fl">所在地</label><input class="fi" id="c-loc" placeholder="例: 東京都渋谷区"/></div><div class="fg"><label class="fl">URL</label><input class="fi" id="c-url" placeholder="https://example.com"/></div></div>
+    <div class="fg"><label class="fl">担当エージェント</label><input class="fi" id="c-agent" placeholder="例: 山田太郎（グリーン）"/></div>
+  </div>
+  <div class="msec">
+    <div class="msec-title">ドキュメント・URL</div>
+    <div class="fg"><label class="fl">ヒアリング議事録URL（Notion等）</label><input class="fi" id="c-notion" placeholder="https://notion.so/..."/></div>
+    <div class="fg"><label class="fl">契約書格納URL</label><input class="fi" id="c-contract" placeholder="https://drive.google.com/..."/></div>
+  </div>
+  <div class="msec">
+    <div class="msec-title">企業の特徴・環境</div>
+    <div class="fg"><label class="fl">企業メモ</label><textarea class="fi" id="c-note" rows="2" placeholder="例: フラットな組織文化、経営陣が現場に近い"></textarea></div>
+    <div class="fg"><label class="fl">おすすめポイント</label>
+      <div class="rec-input-grid">
+        <div class="rec-input-card"><div class="rec-input-num">①</div><div class="rec-input-label">見出し</div><input class="rec-fi" id="c-rec1-title" placeholder="例: 働く女性に特化したコミュニティ"/><div class="rec-divider"></div><div class="rec-input-label">詳細</div><textarea class="rec-ta" id="c-rec1-body" placeholder="例: 女性特有のキャリアの悩みや..."></textarea></div>
+        <div class="rec-input-card"><div class="rec-input-num">②</div><div class="rec-input-label">見出し</div><input class="rec-fi" id="c-rec2-title" placeholder="例: フルリモート・フレックス対応"/><div class="rec-divider"></div><div class="rec-input-label">詳細</div><textarea class="rec-ta" id="c-rec2-body" placeholder="例: 働く場所や時間を..."></textarea></div>
+        <div class="rec-input-card"><div class="rec-input-num">③</div><div class="rec-input-label">見出し</div><input class="rec-fi" id="c-rec3-title" placeholder="例: 入社1年でリーダー登用実績"/><div class="rec-divider"></div><div class="rec-input-label">詳細</div><textarea class="rec-ta" id="c-rec3-body" placeholder="例: 年次関係なく成果で評価..."></textarea></div>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">タグ（Enterで追加）</label><div class="taginput-wrap" id="ctag-wrap" onclick="document.getElementById('ctag-in').focus()"><input id="ctag-in" placeholder="例: フルリモート" onkeydown="handleCtag(event)"/></div><div class="presets" id="ctag-presets"></div></div>
+  </div>
+  <div class="msec">
+    <div class="msec-title">労働条件データ（検索用）</div>
+    <div class="fr">
+      <div class="fg"><label class="fl">一緒に働く人</label><div class="mchks" id="m-members"><span class="mchk" onclick="toggleMchk(this)">20代が多い</span><span class="mchk" onclick="toggleMchk(this)">30代が多い</span><span class="mchk" onclick="toggleMchk(this)">女性が多い</span></div></div>
+      <div class="fg"><label class="fl">風土</label><div class="mchks" id="m-fudo"><span class="mchk" onclick="toggleMchk(this)">協業・チーム型</span><span class="mchk" onclick="toggleMchk(this)">個人主義・競争型</span><span class="mchk" onclick="toggleMchk(this)">ロジカル重視</span><span class="mchk" onclick="toggleMchk(this)">行動力重視</span></div></div>
+    </div>
+    <div class="fg"><label class="fl">給与・報酬</label><div class="mchks" id="m-kyuyo"><span class="mchk" onclick="toggleMchk(this)">インセンティブあり</span><span class="mchk" onclick="toggleMchk(this)">賞与あり</span><span class="mchk" onclick="toggleMchk(this)">ストックオプション</span></div></div>
+  </div>
+  <div class="mfooter"><button class="bo" onclick="closeModal('cm')">キャンセル</button><button class="bp" onclick="saveCompany()">保存する</button></div>
+</div>
+</div>
+
+<!-- POSITION MODAL -->
+<div class="mover" id="pm">
+<div class="modal">
+  <div class="mtitle" id="pm-title">ポジションを追加</div>
+  <div class="msec">
+    <div class="msec-title">基本情報</div>
+    <div class="fr"><div class="fg"><label class="fl">職種 <span class="required-note">* 必須</span></label><select class="fi" id="p-field"><option value="">選択してください</option><option>エンジニア</option><option>PM</option><option>営業</option><option>マーケター</option><option>人事・HR</option><option>コンサル</option><option>デザイナー</option><option>その他</option></select></div><div class="fg"><label class="fl">ポジション名 *</label><input class="fi" id="p-title" placeholder="例: バックエンドエンジニア"/></div></div>
+    <div class="fr"><div class="fg"><label class="fl">雇用形態</label><select class="fi" id="p-type"><option>正社員</option><option>契約社員</option><option>業務委託</option><option>パート・アルバイト</option></select></div><div class="fg"><label class="fl">ステータス</label><select class="fi" id="p-status"><option>募集中</option><option>選考中</option><option>一時停止</option><option>クローズ</option></select></div></div>
+    <div class="fr"><div class="fg"><label class="fl">年収下限（万円）</label><input class="fi" type="number" id="p-smin" placeholder="600"/></div><div class="fg"><label class="fl">年収上限（万円）</label><input class="fi" type="number" id="p-smax" placeholder="900"/></div></div>
+    <div class="fg"><label class="fl">勤務地</label><input class="fi" id="p-loc" placeholder="東京・フルリモート可"/></div>
+  </div>
+  <div class="msec">
+    <div class="msec-title">応募資格</div>
+    <div class="fr"><div class="fg"><label class="fl">職種経験</label><div class="mchks" id="m-shokuken"><span class="mchk" onclick="toggleMchk(this)">未経験OK</span><span class="mchk" onclick="toggleMchk(this)">経験者のみ</span></div></div><div class="fg"><label class="fl">業種経験</label><div class="mchks" id="m-gyotoken"><span class="mchk" onclick="toggleMchk(this)">未経験OK</span><span class="mchk" onclick="toggleMchk(this)">経験者のみ</span></div></div></div>
+    <div class="fr"><div class="fg"><label class="fl">性別</label><div class="mchks" id="m-gender"><span class="mchk" onclick="toggleMchk(this)">不問</span><span class="mchk" onclick="toggleMchk(this)">女性歓迎</span></div></div><div class="fg"><label class="fl">学歴</label><div class="mchks" id="m-gakureki"><span class="mchk" onclick="toggleMchk(this)">不問</span><span class="mchk" onclick="toggleMchk(this)">大卒以上</span></div></div></div>
+  </div>
+  <div class="msec">
+    <div class="msec-title">労働条件</div>
+    <div class="fg"><label class="fl">休日</label><div class="mchks" id="m-kyujitsu"><span class="mchk" onclick="toggleMchk(this)">土日祝休み</span><span class="mchk" onclick="toggleMchk(this)">土日休み</span><span class="mchk" onclick="toggleMchk(this)">週休2日</span><span class="mchk" onclick="toggleMchk(this)">シフト制</span></div></div>
+    <div class="fg"><label class="fl">労働環境</label><div class="mchks" id="m-rodokan"><span class="mchk" onclick="toggleMchk(this)">フレックス</span><span class="mchk" onclick="toggleMchk(this)">時短勤務あり</span><span class="mchk" onclick="toggleMchk(this)">副業OK</span><span class="mchk" onclick="toggleMchk(this)">リモートOK</span><span class="mchk" onclick="toggleMchk(this)">フルリモート</span><span class="mchk" onclick="toggleMchk(this)">転勤なし</span></div></div>
+  </div>
+  <div class="msec">
+    <div class="msec-title">ポジションタグ（Enterで追加）</div>
+    <div class="taginput-wrap" id="ptag-wrap" onclick="document.getElementById('ptag-in').focus()"><input id="ptag-in" placeholder="例: マネージャー候補・英語必須" onkeydown="handlePtag(event)"/></div>
+    <div class="presets" id="ptag-presets"></div>
+  </div>
+  <div class="fg"><label class="fl">求める人物像・スキル</label><textarea class="fi" id="p-note" rows="3" placeholder="例: SaaS営業経験3年以上、マネジメント経験歓迎"></textarea></div>
+  <div class="mfooter"><button class="bo" onclick="closeModal('pm')">キャンセル</button><button class="bp" onclick="savePosition()">保存する</button></div>
+</div>
+</div>
+
+<script>
+const LOGIN_CODE='coreca';
+const TAG_GROUPS={work:['フルリモート','リモート可','フレックス','スーパーフレックス','副業OK','土日祝休み','転勤なし'],env:['女性活躍','ママさん活躍','育休取得実績','若手活躍','グローバル','英語不問','中途活躍'],benefit:['IPO準備中','ストックオプション','服装自由','インセンティブあり','賞与あり']};
+const PTAG_PRESETS=['マネージャー候補','リーダー候補','英語必須','英語不問','即戦力','ポテンシャル採用','海外出張あり','裁量大きい','新規事業','0→1経験歓迎'];
+const PRESET_ALL=[...TAG_GROUPS.work,...TAG_GROUPS.env,...TAG_GROUPS.benefit];
+const STCLS={募集中:'st-on',選考中:'st-sel',一時停止:'st-pause',クローズ:'st-close'};
+const TC=['tc','tb','tt','ta','tp','ts','tg'];
+function tagColor(t){let h=0;for(let c of t)h=(h*31+c.charCodeAt(0))%TC.length;return TC[h];}
+function doLogin(){const v=document.getElementById('login-input').value;if(v===LOGIN_CODE){document.getElementById('login-screen').style.display='none';document.getElementById('app').classList.add('on');renderList();renderTagGroups();}else{document.getElementById('login-err').textContent='アクセスコードが正しくありません';document.getElementById('login-input').value='';setTimeout(()=>document.getElementById('login-err').textContent='',2000);}}
+function doLogout(){document.getElementById('app').classList.remove('on');document.getElementById('login-screen').style.display='flex';document.getElementById('login-input').value='';}
+let db={companies:[],positions:[]};
+try{db=JSON.parse(localStorage.getItem('core_db_v9')||'{"companies":[],"positions":[]}');}catch(e){}
+function sdb(){localStorage.setItem('core_db_v9',JSON.stringify(db));}
+let selTags=[],selPTags=[],selShoku='',selLoc='';
+let condSingle={shokuken:'',gyotoken:'',gender:'',gakureki:''};
+let condMulti={kyujitsu:[],rodokan:[],kyuyo:[],members:[],fudo:[]};
+let editCoId=null,editPosId=null,curCoId=null,ctags=[],ptags=[];
+function toggleCond(el,key){const val=el.textContent;if(condSingle[key]===val){condSingle[key]='';el.classList.remove('on');}else{condSingle[key]=val;document.querySelectorAll(`#f-${key} .chk-btn`).forEach(b=>b.classList.remove('on'));el.classList.add('on');}renderList();}
+function toggleMulti(el,key){const val=el.textContent;const arr=condMulti[key];if(arr.includes(val)){condMulti[key]=arr.filter(x=>x!==val);el.classList.remove('on');}else{condMulti[key]=[...arr,val];el.classList.add('on');}renderList();}
+function toggleMchk(el){el.classList.toggle('on');}
+function onFselChange(id){const el=document.getElementById(id);const val=el.value;el.classList.toggle('on',!!val);if(id==='shoku-sel')selShoku=val;if(id==='loc-sel')selLoc=val;renderList();}
+function allPosTags(){const s=new Set();db.positions.forEach(p=>(p.ptags||[]).forEach(t=>s.add(t)));return[...s];}
+function toggleTag(t){selTags.includes(t)?selTags=selTags.filter(x=>x!==t):selTags.push(t);renderTagGroups();renderList();}
+function togglePTag(t){selPTags.includes(t)?selPTags=selPTags.filter(x=>x!==t):selPTags.push(t);renderTagGroups();renderList();}
+function renderTagGroups(){
+  const all=new Set();db.companies.forEach(c=>(c.tags||[]).forEach(t=>all.add(t)));
+  function rg(elId,tags){const el=document.getElementById(elId);if(!el)return;const exist=tags.filter(t=>all.has(t));if(!exist.length){el.innerHTML='<span style="font-size:12px;color:var(--text3)">登録なし</span>';return;}el.innerHTML=exist.map(t=>`<button class="tchip${selTags.includes(t)?' on':''}" onclick="toggleTag('${t}')">${t}</button>`).join('');}
+  rg('tg-work',TAG_GROUPS.work);rg('tg-env',TAG_GROUPS.env);rg('tg-benefit',TAG_GROUPS.benefit);
+  const custom=[...all].filter(t=>!PRESET_ALL.includes(t));const cw=document.getElementById('tg-custom-wrap');
+  if(custom.length){cw.style.display='block';document.getElementById('tg-custom').innerHTML=custom.map(t=>`<button class="tchip${selTags.includes(t)?' on':''}" onclick="toggleTag('${t}')">${t}</button>`).join('');}else cw.style.display='none';
+  const pts=allPosTags();const pstrip=document.getElementById('pos-tag-strip');
+  if(pstrip)pstrip.innerHTML=pts.length?pts.map(t=>`<button class="tchip${selPTags.includes(t)?' on':''}" onclick="togglePTag('${t}')">${t}</button>`).join(''):'<span style="font-size:12px;color:var(--text3)">登録なし</span>';
+}
+function renderFilterBar(){
+  const pills=[];
+  if(selShoku)pills.push({label:`職種: ${selShoku}`,clear:()=>{selShoku='';document.getElementById('shoku-sel').value='';document.getElementById('shoku-sel').classList.remove('on');renderList();}});
+  if(selLoc)pills.push({label:`勤務地: ${selLoc}`,clear:()=>{selLoc='';document.getElementById('loc-sel').value='';document.getElementById('loc-sel').classList.remove('on');renderList();}});
+  const sm=document.getElementById('sal-min').value;const sx=document.getElementById('sal-max').value;
+  if(sm||sx)pills.push({label:`年収: ${sm||''}〜${sx||''}万円`,clear:()=>{document.getElementById('sal-min').value='';document.getElementById('sal-max').value='';renderList();}});
+  Object.entries(condSingle).forEach(([k,v])=>{if(v)pills.push({label:v,clear:()=>{condSingle[k]='';document.querySelectorAll(`#f-${k} .chk-btn`).forEach(b=>b.classList.remove('on'));renderList();}});});
+  Object.entries(condMulti).forEach(([k,arr])=>{arr.forEach(v=>pills.push({label:v,clear:()=>{condMulti[k]=condMulti[k].filter(x=>x!==v);document.querySelectorAll(`#f-${k} .chk-btn`).forEach(b=>{if(b.textContent===v)b.classList.remove('on');});renderList();}}));});
+  selTags.forEach(t=>pills.push({label:t,clear:()=>{selTags=selTags.filter(x=>x!==t);renderTagGroups();renderList();}}));
+  selPTags.forEach(t=>pills.push({label:`タグ: ${t}`,clear:()=>{selPTags=selPTags.filter(x=>x!==t);renderTagGroups();renderList();}}));
+  const q=document.getElementById('q').value.trim();if(q)pills.push({label:`"${q}"`,clear:()=>{document.getElementById('q').value='';renderList();}});
+  const bar=document.getElementById('filter-bar');if(!pills.length){bar.innerHTML='';return;}
+  window._fp=pills;
+  bar.innerHTML=pills.map((p,i)=>`<span class="filter-pill">${p.label}<button onclick="_fp[${i}].clear()">×</button></span>`).join('')+`<button class="filter-clear" onclick="clearAll()">すべて解除</button><span class="result-count" id="rc"></span>`;
+}
+function clearAll(){selShoku='';selLoc='';selTags=[];selPTags=[];document.getElementById('shoku-sel').value='';document.getElementById('loc-sel').value='';document.getElementById('shoku-sel').classList.remove('on');document.getElementById('loc-sel').classList.remove('on');document.getElementById('q').value='';document.getElementById('sal-min').value='';document.getElementById('sal-max').value='';Object.keys(condSingle).forEach(k=>condSingle[k]='');Object.keys(condMulti).forEach(k=>condMulti[k]=[]);document.querySelectorAll('.chk-btn.on,.tchip.on').forEach(b=>b.classList.remove('on'));renderTagGroups();renderList();}
+function renderList(){
+  const q=document.getElementById('q').value.toLowerCase();const sm=Number(document.getElementById('sal-min').value)||0;const sxVal=document.getElementById('sal-max').value;const sx=sxVal?Number(sxVal):999999;
+  const cos=db.companies.filter(c=>{
+    if(selTags.length&&!selTags.every(t=>(c.tags||[]).includes(t)))return false;
+    if(q&&!(c.name+(c.location||'')+(c.note||'')+(c.tags||[]).join(' ')).toLowerCase().includes(q))return false;
+    if(condMulti.kyuyo.length&&!condMulti.kyuyo.every(v=>(c.kyuyo||[]).includes(v)))return false;
+    if(condMulti.members.length&&!condMulti.members.every(v=>(c.members||[]).includes(v)))return false;
+    if(condMulti.fudo.length&&!condMulti.fudo.every(v=>(c.fudo||[]).includes(v)))return false;
+    let pos=db.positions.filter(p=>p.companyId===c.id);
+    if(selShoku)pos=pos.filter(p=>p.field===selShoku);
+    if(selLoc)pos=pos.filter(p=>(p.location||'').includes(selLoc));
+    if(sm)pos=pos.filter(p=>Number(p.salMax||p.salMin||0)>=sm);
+    if(sxVal)pos=pos.filter(p=>Number(p.salMin||0)<=sx);
+    if(condSingle.shokuken)pos=pos.filter(p=>(p.shokuken||[]).includes(condSingle.shokuken));
+    if(condSingle.gyotoken)pos=pos.filter(p=>(p.gyotoken||[]).includes(condSingle.gyotoken));
+    if(condSingle.gender)pos=pos.filter(p=>(p.gender||[]).includes(condSingle.gender));
+    if(condSingle.gakureki)pos=pos.filter(p=>(p.gakureki||[]).includes(condSingle.gakureki));
+    condMulti.kyujitsu.forEach(v=>{pos=pos.filter(p=>(p.kyujitsu||[]).includes(v));});
+    condMulti.rodokan.forEach(v=>{pos=pos.filter(p=>(p.rodokan||[]).includes(v));});
+    if(selPTags.length)pos=pos.filter(p=>selPTags.every(t=>(p.ptags||[]).includes(t)));
+    const hasFilter=selShoku||selLoc||sm||sxVal||condSingle.shokuken||condSingle.gyotoken||condSingle.gender||condSingle.gakureki||condMulti.kyujitsu.length||condMulti.rodokan.length||selPTags.length;
+    if(hasFilter&&!pos.length)return false;
+    return true;
+  });
+  document.getElementById('st-co').textContent=db.companies.length;document.getElementById('st-pos').textContent=db.positions.length;document.getElementById('st-open').textContent=db.positions.filter(p=>p.status==='募集中').length;
+  renderFilterBar();renderTagGroups();const rc=document.getElementById('rc');if(rc)rc.textContent=`${cos.length}社ヒット`;
+  const el=document.getElementById('clist');
+  if(!cos.length){el.innerHTML='<div class="empty"><i class="ti ti-building"></i><span>条件に一致する企業がありません</span></div>';return;}
+  el.innerHTML=cos.map(c=>{const allPos=db.positions.filter(p=>p.companyId===c.id);const openN=allPos.filter(p=>p.status==='募集中').length;const tags=(c.tags||[]).map(t=>`<span class="tag ${tagColor(t)}">${t}</span>`).join('');const shokuTags=[...new Set(allPos.map(p=>p.field).filter(Boolean))].map(f=>`<span class="tag ts">${f}</span>`).join('');const rec1=c.rec1&&c.rec1.title;return`<div class="ccard" onclick="openDetail('${c.id}')"><div class="ccard-name">${c.name}</div><div class="ccard-sub">${[c.industry,c.size,c.location].filter(Boolean).join(' · ')}</div>${shokuTags?`<div class="ccard-tags">${shokuTags}</div>`:''} ${tags?`<div class="ccard-tags">${tags}</div>`:''}<div class="ccard-meta">${c.agent?`<span class="cmeta"><i class="ti ti-user"></i>${c.agent}</span>`:''} ${c.notion?`<span class="cmeta"><i class="ti ti-notebook"></i>議事録</span>`:''} ${c.contract?`<span class="cmeta"><i class="ti ti-file-text"></i>契約書</span>`:''}</div>${rec1?`<div class="ccard-rec"><strong>${c.rec1.title}</strong>${c.rec1.body?`<br><span style="font-size:11px">${c.rec1.body.slice(0,50)}…</span>`:''}</div>`:''}<div class="pos-row"><span class="pos-badge">${allPos.length}ポジション</span>${openN?`<span style="font-size:11px;color:var(--coral);font-weight:700">募集中 ${openN}</span>`:''}</div></div>`;}).join('');
+}
+function openDetail(cid){
+  curCoId=cid;const c=db.companies.find(x=>x.id===cid);if(!c)return;
+  const pos=db.positions.filter(p=>p.companyId===cid);
+  const tags=(c.tags||[]).map(t=>`<span class="tag ${tagColor(t)}">${t}</span>`).join('');
+  const recs=[c.rec1,c.rec2,c.rec3].map((r,i)=>{if(!r||(!r.title&&!r.body))return'';return`<div class="rec-card"><div class="rec-card-num">${['①','②','③'][i]}</div>${r.title?`<div class="rec-card-title">${r.title}</div>`:''} ${r.body?`<div class="rec-card-body">${r.body}</div>`:''}</div>`;}).filter(Boolean).join('');
+  const posHTML=pos.length?pos.map(p=>{const sal=p.salMin&&p.salMax?`${p.salMin}〜${p.salMax}万円`:p.salMin?`${p.salMin}万円〜`:'';const allConds=[...(p.shokuken||[]),...(p.gyotoken||[]),...(p.gender||[]),...(p.gakureki||[]),...(p.kyujitsu||[]),...(p.rodokan||[])];return`<div class="pos-card"><div class="pos-top"><div><div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">${p.field?`<span class="tag ts">${p.field}</span>`:''}<div class="pos-title-text">${p.title}</div></div><div style="font-size:12px;color:var(--text2)">${p.type||''}</div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span class="tag ${STCLS[p.status]||'tg'}">${p.status}</span><button class="bsm" onclick="openEditPos('${p.id}',event)">編集</button><button class="bsm bdanger" onclick="deletePos('${p.id}',event)">削除</button></div></div><div class="pos-meta">${sal?`<span class="cmeta"><i class="ti ti-currency-yen"></i>${sal}</span>`:''} ${p.location?`<span class="cmeta"><i class="ti ti-map-pin"></i>${p.location}</span>`:''}</div>${(p.ptags||[]).length?`<div class="pos-tags">${(p.ptags||[]).map(t=>`<span class="tag tp">${t}</span>`).join('')}</div>`:''} ${allConds.length?`<div class="pos-tags" style="margin-top:4px">${allConds.map(t=>`<span class="tag tg">${t}</span>`).join('')}</div>`:''} ${p.note?`<div class="pos-note">${p.note}</div>`:''}</div>`;}).join(''):`<div style="font-size:13px;color:var(--text3);padding:14px 0">まだポジションがありません</div>`;
+  document.getElementById('detail-body').innerHTML=`<div class="detail-wrap"><div class="d-header"><div><div class="d-name">${c.name}</div><div class="d-sub">${[c.industry,c.size,c.location].filter(Boolean).join(' · ')}</div></div><div style="display:flex;gap:8px;align-items:center;flex-shrink:0"><button class="bsm" onclick="openEditCompany('${c.id}')"><i class="ti ti-edit"></i> 編集</button><button class="bsm bdanger" onclick="deleteCompany('${c.id}')"><i class="ti ti-trash"></i></button></div></div>${tags?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">${tags}</div>`:''}<div class="info-grid"><div><div class="ik">業種</div><div class="iv">${c.industry||'—'}</div></div><div><div class="ik">規模</div><div class="iv">${c.size||'—'}</div></div><div><div class="ik">担当エージェント</div><div class="iv">${c.agent||'—'}</div></div><div><div class="ik">所在地</div><div class="iv">${c.location||'—'}</div></div><div><div class="ik">登録日</div><div class="iv">${c.created||'—'}</div></div>${c.url?`<div><div class="ik">URL</div><div class="iv"><a href="${c.url}" target="_blank">${c.url}</a></div></div>`:''}</div>${(c.notion||c.contract)?`<div class="section"><div class="slabel">ドキュメント</div>${c.notion?`<div class="url-item"><i class="ti ti-notebook" style="color:var(--coral)"></i><a href="${c.notion}" target="_blank">ヒアリング議事録</a><span style="font-size:11px;color:var(--text3)">Notion</span></div>`:''} ${c.contract?`<div class="url-item"><i class="ti ti-file-text" style="color:var(--coral)"></i><a href="${c.contract}" target="_blank">契約書・資料</a></div>`:''}</div>`:''} ${c.note?`<div class="section"><div class="slabel">企業メモ</div><p style="font-size:13px;line-height:1.85">${c.note}</p></div>`:''} ${recs?`<div class="section"><div class="slabel">おすすめポイント</div><div class="rec-grid">${recs}</div></div>`:''}<div class="section"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><div class="slabel" style="margin-bottom:0">ポジション（${pos.length}件）</div><button class="bp" onclick="openAddPos('${c.id}')"><i class="ti ti-plus"></i> ポジションを追加</button></div><div class="pos-list">${posHTML}</div></div></div>`;
+  document.getElementById('v-list').classList.remove('on');document.getElementById('v-detail').classList.add('on');
+}
+function showList(){document.getElementById('v-detail').classList.remove('on');document.getElementById('v-list').classList.add('on');curCoId=null;renderList();}
+function handleCtag(e){if(e.key==='Enter'||e.key===','){e.preventDefault();const v=e.target.value.trim().replace(/,$/,'');if(v&&!ctags.includes(v))ctags.push(v);e.target.value='';rCPills();}}
+function remCtag(t){ctags=ctags.filter(x=>x!==t);rCPills();}
+function addCPre(t){if(!ctags.includes(t)){ctags.push(t);rCPills();}}
+function rCPills(){const w=document.getElementById('ctag-wrap'),i=document.getElementById('ctag-in');w.innerHTML='';ctags.forEach(t=>{const s=document.createElement('span');s.className='tpill';s.innerHTML=`${t}<button onclick="remCtag('${t}')">×</button>`;w.appendChild(s);});w.appendChild(i);}
+function bCPre(){document.getElementById('ctag-presets').innerHTML='<span style="font-size:11px;color:var(--text3)">よく使う: </span>'+PRESET_ALL.map(t=>`<button class="ptag" onclick="addCPre('${t}')">${t}</button>`).join('');}
+function handlePtag(e){if(e.key==='Enter'||e.key===','){e.preventDefault();const v=e.target.value.trim().replace(/,$/,'');if(v&&!ptags.includes(v))ptags.push(v);e.target.value='';rPPills();}}
+function remPtag(t){ptags=ptags.filter(x=>x!==t);rPPills();}
+function addPPre(t){if(!ptags.includes(t)){ptags.push(t);rPPills();}}
+function rPPills(){const w=document.getElementById('ptag-wrap'),i=document.getElementById('ptag-in');w.innerHTML='';ptags.forEach(t=>{const s=document.createElement('span');s.className='tpill';s.innerHTML=`${t}<button onclick="remPtag('${t}')">×</button>`;w.appendChild(s);});w.appendChild(i);}
+function bPPre(){document.getElementById('ptag-presets').innerHTML='<span style="font-size:11px;color:var(--text3)">よく使う: </span>'+PTAG_PRESETS.map(t=>`<button class="ptag" onclick="addPPre('${t}')">${t}</button>`).join('');}
+function getMchks(id){return[...document.querySelectorAll(`#${id} .mchk.on`)].map(b=>b.textContent);}
+function setMchks(id,vals){document.querySelectorAll(`#${id} .mchk`).forEach(b=>b.classList.toggle('on',(vals||[]).includes(b.textContent)));}
+function openCompanyModal(){editCoId=null;ctags=[];document.getElementById('cm-title').textContent='企業情報を追加';['c-name','c-loc','c-url','c-note','c-agent','c-notion','c-contract','c-rec1-title','c-rec1-body','c-rec2-title','c-rec2-body','c-rec3-title','c-rec3-body'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});['m-members','m-fudo','m-kyuyo'].forEach(id=>setMchks(id,[]));rCPills();bCPre();document.getElementById('cm').classList.add('open');}
+function openEditCompany(id){const c=db.companies.find(x=>x.id===id);if(!c)return;editCoId=id;ctags=[...(c.tags||[])];document.getElementById('cm-title').textContent='企業情報を編集';document.getElementById('c-name').value=c.name||'';document.getElementById('c-ind').value=c.industry||'IT・SaaS';document.getElementById('c-size').value=c.size||'〜30名';document.getElementById('c-loc').value=c.location||'';document.getElementById('c-url').value=c.url||'';document.getElementById('c-note').value=c.note||'';document.getElementById('c-agent').value=c.agent||'';document.getElementById('c-notion').value=c.notion||'';document.getElementById('c-contract').value=c.contract||'';[1,2,3].forEach(n=>{const r=c[`rec${n}`]||{};document.getElementById(`c-rec${n}-title`).value=r.title||'';document.getElementById(`c-rec${n}-body`).value=r.body||'';});setMchks('m-members',c.members||[]);setMchks('m-fudo',c.fudo||[]);setMchks('m-kyuyo',c.kyuyo||[]);rCPills();bCPre();document.getElementById('cm').classList.add('open');}
+function saveCompany(){const name=document.getElementById('c-name').value.trim();if(!name){alert('企業名は必須です');return;}const v=document.getElementById('ctag-in').value.trim();if(v&&!ctags.includes(v))ctags.push(v);const recs={};[1,2,3].forEach(n=>{recs[`rec${n}`]={title:document.getElementById(`c-rec${n}-title`).value.trim(),body:document.getElementById(`c-rec${n}-body`).value.trim()};});const data={name,industry:document.getElementById('c-ind').value,size:document.getElementById('c-size').value,location:document.getElementById('c-loc').value.trim(),url:document.getElementById('c-url').value.trim(),note:document.getElementById('c-note').value.trim(),agent:document.getElementById('c-agent').value.trim(),notion:document.getElementById('c-notion').value.trim(),contract:document.getElementById('c-contract').value.trim(),tags:[...ctags],members:getMchks('m-members'),fudo:getMchks('m-fudo'),kyuyo:getMchks('m-kyuyo'),created:new Date().toLocaleDateString('ja-JP'),...recs};if(editCoId){const i=db.companies.findIndex(x=>x.id===editCoId);if(i>-1)db.companies[i]={...db.companies[i],...data};}else db.companies.unshift({id:'c'+Date.now(),...data});sdb();closeModal('cm');if(editCoId&&curCoId===editCoId)openDetail(editCoId);else renderList();}
+function deleteCompany(id){if(!confirm('この企業と関連ポジションをすべて削除しますか？'))return;db.companies=db.companies.filter(c=>c.id!==id);db.positions=db.positions.filter(p=>p.companyId!==id);sdb();showList();}
+function openAddPos(cid){editPosId=null;curCoId=cid;ptags=[];document.getElementById('pm-title').textContent='ポジションを追加';['p-title','p-loc','p-note'].forEach(id=>document.getElementById(id).value='');document.getElementById('p-field').value='';document.getElementById('p-smin').value='';document.getElementById('p-smax').value='';document.getElementById('p-status').value='募集中';['m-shokuken','m-gyotoken','m-gender','m-gakureki','m-kyujitsu','m-rodokan'].forEach(id=>setMchks(id,[]));rPPills();bPPre();document.getElementById('pm').classList.add('open');}
+function openEditPos(pid,e){if(e)e.stopPropagation();const p=db.positions.find(x=>x.id===pid);if(!p)return;editPosId=pid;ptags=[...(p.ptags||[])];document.getElementById('pm-title').textContent='ポジションを編集';document.getElementById('p-field').value=p.field||'';document.getElementById('p-title').value=p.title||'';document.getElementById('p-type').value=p.type||'正社員';document.getElementById('p-smin').value=p.salMin||'';document.getElementById('p-smax').value=p.salMax||'';document.getElementById('p-loc').value=p.location||'';document.getElementById('p-status').value=p.status||'募集中';document.getElementById('p-note').value=p.note||'';setMchks('m-shokuken',p.shokuken||[]);setMchks('m-gyotoken',p.gyotoken||[]);setMchks('m-gender',p.gender||[]);setMchks('m-gakureki',p.gakureki||[]);setMchks('m-kyujitsu',p.kyujitsu||[]);setMchks('m-rodokan',p.rodokan||[]);rPPills();bPPre();document.getElementById('pm').classList.add('open');}
+function savePosition(){const field=document.getElementById('p-field').value;if(!field){alert('職種を選択してください');return;}const title=document.getElementById('p-title').value.trim();if(!title){alert('ポジション名は必須です');return;}const pv=document.getElementById('ptag-in').value.trim();if(pv&&!ptags.includes(pv))ptags.push(pv);const data={title,field,type:document.getElementById('p-type').value,salMin:document.getElementById('p-smin').value,salMax:document.getElementById('p-smax').value,location:document.getElementById('p-loc').value.trim(),status:document.getElementById('p-status').value,note:document.getElementById('p-note').value.trim(),ptags:[...ptags],shokuken:getMchks('m-shokuken'),gyotoken:getMchks('m-gyotoken'),gender:getMchks('m-gender'),gakureki:getMchks('m-gakureki'),kyujitsu:getMchks('m-kyujitsu'),rodokan:getMchks('m-rodokan')};if(editPosId){const i=db.positions.findIndex(x=>x.id===editPosId);if(i>-1)db.positions[i]={...db.positions[i],...data};}else db.positions.push({id:'p'+Date.now(),companyId:curCoId,...data});sdb();closeModal('pm');if(curCoId)openDetail(curCoId);}
+function deletePos(pid,e){if(e)e.stopPropagation();if(!confirm('このポジションを削除しますか？'))return;db.positions=db.positions.filter(p=>p.id!==pid);sdb();if(curCoId)openDetail(curCoId);}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+</script>
+</body>
+</html>
