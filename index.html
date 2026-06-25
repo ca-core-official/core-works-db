@@ -165,9 +165,24 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text
 .rec-divider{height:1px;background:var(--border);margin:8px 0}
 .required-note{font-size:11px;color:var(--coral);margin-left:4px}
 .view{display:none}.view.on{display:block}
+/* ローディング */
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(253,248,243,.85);z-index:300;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+.loading-overlay.on{display:flex}
+.loading-spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--coral);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:13px;color:var(--text2)}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;padding:10px 18px;border-radius:var(--r-md);font-size:13px;z-index:400;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
 </style>
 </head>
 <body>
+
+<!-- ローディング -->
+<div class="loading-overlay" id="loading">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loading-text">読み込み中...</div>
+</div>
+<div class="toast" id="toast"></div>
 
 <div class="login-screen" id="login-screen">
   <div class="login-box">
@@ -198,7 +213,6 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text
     <div class="s-div"></div>
     <div class="s-block"><div class="s-num" id="st-open">0</div><div class="s-lbl">募集中</div></div>
   </div>
-
   <div class="search-panel">
     <div class="sp-section">
       <div class="search-row">
@@ -230,10 +244,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text
         <div class="cond-row"><span class="cond-label">風土</span><div class="cond-checks" id="f-fudo"><span class="chk-btn" onclick="toggleMulti(this,'fudo')">協業・チーム型</span><span class="chk-btn" onclick="toggleMulti(this,'fudo')">個人主義・競争型</span><span class="chk-btn" onclick="toggleMulti(this,'fudo')">ロジカル重視</span><span class="chk-btn" onclick="toggleMulti(this,'fudo')">行動力重視</span></div></div>
       </div>
     </div>
-    <div class="sp-section">
-      <div class="sp-title">ポジションタグ</div>
-      <div class="tag-chips" id="pos-tag-strip"></div>
-    </div>
+    <div class="sp-section"><div class="sp-title">ポジションタグ</div><div class="tag-chips" id="pos-tag-strip"></div></div>
     <div class="sp-section">
       <div class="sp-title">企業タグ</div>
       <div class="tag-group-name">働き方</div><div class="tag-chips" id="tg-work"></div>
@@ -242,7 +253,6 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text
       <div id="tg-custom-wrap" style="display:none"><div class="tag-group-name" style="margin-top:8px">その他</div><div class="tag-chips" id="tg-custom"></div></div>
     </div>
   </div>
-
   <div class="filter-bar" id="filter-bar"></div>
   <div class="cgrid" id="clist"></div>
 </div>
@@ -326,38 +336,89 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text
 </div>
 
 <script>
-const LOGIN_CODE='coreca';
+// ── 設定 ──
+const LOGIN_CODE = 'coreca';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycby67ZZ4U4lyggIobpZtF2gl7WCUcCtTas7Lc1I93ond_PtuFqLBbPqGb66ZxDt3y9knmg/exec';
+
 const TAG_GROUPS={work:['フルリモート','リモート可','フレックス','スーパーフレックス','副業OK','土日祝休み','転勤なし'],env:['女性活躍','ママさん活躍','育休取得実績','若手活躍','グローバル','英語不問','中途活躍'],benefit:['IPO準備中','ストックオプション','服装自由','インセンティブあり','賞与あり']};
 const PTAG_PRESETS=['マネージャー候補','リーダー候補','英語必須','英語不問','即戦力','ポテンシャル採用','海外出張あり','裁量大きい','新規事業','0→1経験歓迎'];
 const PRESET_ALL=[...TAG_GROUPS.work,...TAG_GROUPS.env,...TAG_GROUPS.benefit];
 const STCLS={募集中:'st-on',選考中:'st-sel',一時停止:'st-pause',クローズ:'st-close'};
 const TC=['tc','tb','tt','ta','tp','ts','tg'];
 function tagColor(t){let h=0;for(let c of t)h=(h*31+c.charCodeAt(0))%TC.length;return TC[h];}
-function doLogin(){const v=document.getElementById('login-input').value;if(v===LOGIN_CODE){document.getElementById('login-screen').style.display='none';document.getElementById('app').classList.add('on');renderList();renderTagGroups();}else{document.getElementById('login-err').textContent='アクセスコードが正しくありません';document.getElementById('login-input').value='';setTimeout(()=>document.getElementById('login-err').textContent='',2000);}}
-function doLogout(){document.getElementById('app').classList.remove('on');document.getElementById('login-screen').style.display='flex';document.getElementById('login-input').value='';}
+
+// ── ローディング・トースト ──
+function showLoading(msg='保存中...'){document.getElementById('loading-text').textContent=msg;document.getElementById('loading').classList.add('on');}
+function hideLoading(){document.getElementById('loading').classList.remove('on');}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}
+
+// ── DB (メモリ) ──
 let db={companies:[],positions:[]};
-try{db=JSON.parse(localStorage.getItem('core_db_v9')||'{"companies":[],"positions":[]}');}catch(e){}
-function sdb(){localStorage.setItem('core_db_v9',JSON.stringify(db));}
+
+// ── GAS API ──
+async function gasGet(){
+  const res=await fetch(GAS_URL+'?action=getAll');
+  return res.json();
+}
+async function gasPost(payload){
+  const res=await fetch(GAS_URL,{method:'POST',body:JSON.stringify(payload)});
+  return res.json();
+}
+
+// ── ログイン ──
+function doLogin(){
+  const v=document.getElementById('login-input').value;
+  if(v===LOGIN_CODE){
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app').classList.add('on');
+    loadData();
+  } else {
+    document.getElementById('login-err').textContent='アクセスコードが正しくありません';
+    document.getElementById('login-input').value='';
+    setTimeout(()=>document.getElementById('login-err').textContent='',2000);
+  }
+}
+function doLogout(){document.getElementById('app').classList.remove('on');document.getElementById('login-screen').style.display='flex';document.getElementById('login-input').value='';}
+
+// ── データ読み込み ──
+async function loadData(){
+  showLoading('データを読み込み中...');
+  try {
+    const data=await gasGet();
+    db.companies=data.companies||[];
+    db.positions=data.positions||[];
+    renderList();renderTagGroups();
+  } catch(e){
+    showToast('データの読み込みに失敗しました');
+    console.error(e);
+  }
+  hideLoading();
+}
+
+// ── フィルター状態 ──
 let selTags=[],selPTags=[],selShoku='',selLoc='';
 let condSingle={shokuken:'',gyotoken:'',gender:'',gakureki:''};
 let condMulti={kyujitsu:[],rodokan:[],kyuyo:[],members:[],fudo:[]};
 let editCoId=null,editPosId=null,curCoId=null,ctags=[],ptags=[];
+
 function toggleCond(el,key){const val=el.textContent;if(condSingle[key]===val){condSingle[key]='';el.classList.remove('on');}else{condSingle[key]=val;document.querySelectorAll(`#f-${key} .chk-btn`).forEach(b=>b.classList.remove('on'));el.classList.add('on');}renderList();}
 function toggleMulti(el,key){const val=el.textContent;const arr=condMulti[key];if(arr.includes(val)){condMulti[key]=arr.filter(x=>x!==val);el.classList.remove('on');}else{condMulti[key]=[...arr,val];el.classList.add('on');}renderList();}
 function toggleMchk(el){el.classList.toggle('on');}
 function onFselChange(id){const el=document.getElementById(id);const val=el.value;el.classList.toggle('on',!!val);if(id==='shoku-sel')selShoku=val;if(id==='loc-sel')selLoc=val;renderList();}
-function allPosTags(){const s=new Set();db.positions.forEach(p=>(p.ptags||[]).forEach(t=>s.add(t)));return[...s];}
 function toggleTag(t){selTags.includes(t)?selTags=selTags.filter(x=>x!==t):selTags.push(t);renderTagGroups();renderList();}
 function togglePTag(t){selPTags.includes(t)?selPTags=selPTags.filter(x=>x!==t):selPTags.push(t);renderTagGroups();renderList();}
+
 function renderTagGroups(){
   const all=new Set();db.companies.forEach(c=>(c.tags||[]).forEach(t=>all.add(t)));
   function rg(elId,tags){const el=document.getElementById(elId);if(!el)return;const exist=tags.filter(t=>all.has(t));if(!exist.length){el.innerHTML='<span style="font-size:12px;color:var(--text3)">登録なし</span>';return;}el.innerHTML=exist.map(t=>`<button class="tchip${selTags.includes(t)?' on':''}" onclick="toggleTag('${t}')">${t}</button>`).join('');}
   rg('tg-work',TAG_GROUPS.work);rg('tg-env',TAG_GROUPS.env);rg('tg-benefit',TAG_GROUPS.benefit);
   const custom=[...all].filter(t=>!PRESET_ALL.includes(t));const cw=document.getElementById('tg-custom-wrap');
   if(custom.length){cw.style.display='block';document.getElementById('tg-custom').innerHTML=custom.map(t=>`<button class="tchip${selTags.includes(t)?' on':''}" onclick="toggleTag('${t}')">${t}</button>`).join('');}else cw.style.display='none';
-  const pts=allPosTags();const pstrip=document.getElementById('pos-tag-strip');
-  if(pstrip)pstrip.innerHTML=pts.length?pts.map(t=>`<button class="tchip${selPTags.includes(t)?' on':''}" onclick="togglePTag('${t}')">${t}</button>`).join(''):'<span style="font-size:12px;color:var(--text3)">登録なし</span>';
+  const pts=new Set();db.positions.forEach(p=>(p.ptags||[]).forEach(t=>pts.add(t)));
+  const pstrip=document.getElementById('pos-tag-strip');
+  if(pstrip)pstrip.innerHTML=[...pts].length?[...pts].map(t=>`<button class="tchip${selPTags.includes(t)?' on':''}" onclick="togglePTag('${t}')">${t}</button>`).join(''):'<span style="font-size:12px;color:var(--text3)">登録なし</span>';
 }
+
 function renderFilterBar(){
   const pills=[];
   if(selShoku)pills.push({label:`職種: ${selShoku}`,clear:()=>{selShoku='';document.getElementById('shoku-sel').value='';document.getElementById('shoku-sel').classList.remove('on');renderList();}});
@@ -373,7 +434,9 @@ function renderFilterBar(){
   window._fp=pills;
   bar.innerHTML=pills.map((p,i)=>`<span class="filter-pill">${p.label}<button onclick="_fp[${i}].clear()">×</button></span>`).join('')+`<button class="filter-clear" onclick="clearAll()">すべて解除</button><span class="result-count" id="rc"></span>`;
 }
+
 function clearAll(){selShoku='';selLoc='';selTags=[];selPTags=[];document.getElementById('shoku-sel').value='';document.getElementById('loc-sel').value='';document.getElementById('shoku-sel').classList.remove('on');document.getElementById('loc-sel').classList.remove('on');document.getElementById('q').value='';document.getElementById('sal-min').value='';document.getElementById('sal-max').value='';Object.keys(condSingle).forEach(k=>condSingle[k]='');Object.keys(condMulti).forEach(k=>condMulti[k]=[]);document.querySelectorAll('.chk-btn.on,.tchip.on').forEach(b=>b.classList.remove('on'));renderTagGroups();renderList();}
+
 function renderList(){
   const q=document.getElementById('q').value.toLowerCase();const sm=Number(document.getElementById('sal-min').value)||0;const sxVal=document.getElementById('sal-max').value;const sx=sxVal?Number(sxVal):999999;
   const cos=db.companies.filter(c=>{
@@ -404,16 +467,19 @@ function renderList(){
   if(!cos.length){el.innerHTML='<div class="empty"><i class="ti ti-building"></i><span>条件に一致する企業がありません</span></div>';return;}
   el.innerHTML=cos.map(c=>{const allPos=db.positions.filter(p=>p.companyId===c.id);const openN=allPos.filter(p=>p.status==='募集中').length;const tags=(c.tags||[]).map(t=>`<span class="tag ${tagColor(t)}">${t}</span>`).join('');const shokuTags=[...new Set(allPos.map(p=>p.field).filter(Boolean))].map(f=>`<span class="tag ts">${f}</span>`).join('');const rec1=c.rec1&&c.rec1.title;return`<div class="ccard" onclick="openDetail('${c.id}')"><div class="ccard-name">${c.name}</div><div class="ccard-sub">${[c.industry,c.size,c.location].filter(Boolean).join(' · ')}</div>${shokuTags?`<div class="ccard-tags">${shokuTags}</div>`:''} ${tags?`<div class="ccard-tags">${tags}</div>`:''}<div class="ccard-meta">${c.agent?`<span class="cmeta"><i class="ti ti-user"></i>${c.agent}</span>`:''} ${c.notion?`<span class="cmeta"><i class="ti ti-notebook"></i>議事録</span>`:''} ${c.contract?`<span class="cmeta"><i class="ti ti-file-text"></i>契約書</span>`:''}</div>${rec1?`<div class="ccard-rec"><strong>${c.rec1.title}</strong>${c.rec1.body?`<br><span style="font-size:11px">${c.rec1.body.slice(0,50)}…</span>`:''}</div>`:''}<div class="pos-row"><span class="pos-badge">${allPos.length}ポジション</span>${openN?`<span style="font-size:11px;color:var(--coral);font-weight:700">募集中 ${openN}</span>`:''}</div></div>`;}).join('');
 }
+
 function openDetail(cid){
   curCoId=cid;const c=db.companies.find(x=>x.id===cid);if(!c)return;
   const pos=db.positions.filter(p=>p.companyId===cid);
   const tags=(c.tags||[]).map(t=>`<span class="tag ${tagColor(t)}">${t}</span>`).join('');
   const recs=[c.rec1,c.rec2,c.rec3].map((r,i)=>{if(!r||(!r.title&&!r.body))return'';return`<div class="rec-card"><div class="rec-card-num">${['①','②','③'][i]}</div>${r.title?`<div class="rec-card-title">${r.title}</div>`:''} ${r.body?`<div class="rec-card-body">${r.body}</div>`:''}</div>`;}).filter(Boolean).join('');
   const posHTML=pos.length?pos.map(p=>{const sal=p.salMin&&p.salMax?`${p.salMin}〜${p.salMax}万円`:p.salMin?`${p.salMin}万円〜`:'';const allConds=[...(p.shokuken||[]),...(p.gyotoken||[]),...(p.gender||[]),...(p.gakureki||[]),...(p.kyujitsu||[]),...(p.rodokan||[])];return`<div class="pos-card"><div class="pos-top"><div><div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">${p.field?`<span class="tag ts">${p.field}</span>`:''}<div class="pos-title-text">${p.title}</div></div><div style="font-size:12px;color:var(--text2)">${p.type||''}</div></div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><span class="tag ${STCLS[p.status]||'tg'}">${p.status}</span><button class="bsm" onclick="openEditPos('${p.id}',event)">編集</button><button class="bsm bdanger" onclick="deletePos('${p.id}',event)">削除</button></div></div><div class="pos-meta">${sal?`<span class="cmeta"><i class="ti ti-currency-yen"></i>${sal}</span>`:''} ${p.location?`<span class="cmeta"><i class="ti ti-map-pin"></i>${p.location}</span>`:''}</div>${(p.ptags||[]).length?`<div class="pos-tags">${(p.ptags||[]).map(t=>`<span class="tag tp">${t}</span>`).join('')}</div>`:''} ${allConds.length?`<div class="pos-tags" style="margin-top:4px">${allConds.map(t=>`<span class="tag tg">${t}</span>`).join('')}</div>`:''} ${p.note?`<div class="pos-note">${p.note}</div>`:''}</div>`;}).join(''):`<div style="font-size:13px;color:var(--text3);padding:14px 0">まだポジションがありません</div>`;
-  document.getElementById('detail-body').innerHTML=`<div class="detail-wrap"><div class="d-header"><div><div class="d-name">${c.name}</div><div class="d-sub">${[c.industry,c.size,c.location].filter(Boolean).join(' · ')}</div></div><div style="display:flex;gap:8px;align-items:center;flex-shrink:0"><button class="bsm" onclick="openEditCompany('${c.id}')"><i class="ti ti-edit"></i> 編集</button><button class="bsm bdanger" onclick="deleteCompany('${c.id}')"><i class="ti ti-trash"></i></button></div></div>${tags?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">${tags}</div>`:''}<div class="info-grid"><div><div class="ik">業種</div><div class="iv">${c.industry||'—'}</div></div><div><div class="ik">規模</div><div class="iv">${c.size||'—'}</div></div><div><div class="ik">担当エージェント</div><div class="iv">${c.agent||'—'}</div></div><div><div class="ik">所在地</div><div class="iv">${c.location||'—'}</div></div><div><div class="ik">登録日</div><div class="iv">${c.created||'—'}</div></div>${c.url?`<div><div class="ik">URL</div><div class="iv"><a href="${c.url}" target="_blank">${c.url}</a></div></div>`:''}</div>${(c.notion||c.contract)?`<div class="section"><div class="slabel">ドキュメント</div>${c.notion?`<div class="url-item"><i class="ti ti-notebook" style="color:var(--coral)"></i><a href="${c.notion}" target="_blank">ヒアリング議事録</a><span style="font-size:11px;color:var(--text3)">Notion</span></div>`:''} ${c.contract?`<div class="url-item"><i class="ti ti-file-text" style="color:var(--coral)"></i><a href="${c.contract}" target="_blank">契約書・資料</a></div>`:''}</div>`:''} ${c.note?`<div class="section"><div class="slabel">企業メモ</div><p style="font-size:13px;line-height:1.85">${c.note}</p></div>`:''} ${recs?`<div class="section"><div class="slabel">おすすめポイント</div><div class="rec-grid">${recs}</div></div>`:''}<div class="section"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><div class="slabel" style="margin-bottom:0">ポジション（${pos.length}件）</div><button class="bp" onclick="openAddPos('${c.id}')"><i class="ti ti-plus"></i> ポジションを追加</button></div><div class="pos-list">${posHTML}</div></div></div>`;
+  document.getElementById('detail-body').innerHTML=`<div class="detail-wrap"><div class="d-header"><div><div class="d-name">${c.name}</div><div class="d-sub">${[c.industry,c.size,c.location].filter(Boolean).join(' · ')}</div></div><div style="display:flex;gap:8px;align-items:center;flex-shrink:0"><button class="bsm" onclick="openEditCompany('${c.id}')"><i class="ti ti-edit"></i> 編集</button><button class="bsm bdanger" onclick="deleteCompany('${c.id}')"><i class="ti ti-trash"></i></button></div></div>${tags?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px">${tags}</div>`:''}<div class="info-grid"><div><div class="ik">業種</div><div class="iv">${c.industry||'—'}</div></div><div><div class="ik">規模</div><div class="iv">${c.size||'—'}</div></div><div><div class="ik">担当エージェント</div><div class="iv">${c.agent||'—'}</div></div><div><div class="ik">所在地</div><div class="iv">${c.location||'—'}</div></div><div><div class="ik">登録日</div><div class="iv">${c.created||'—'}</div></div>${c.url?`<div><div class="ik">URL</div><div class="iv"><a href="${c.url}" target="_blank">${c.url}</a></div></div>`:''}</div>${(c.notion||c.contract)?`<div class="section"><div class="slabel">ドキュメント</div>${c.notion?`<div class="url-item"><i class="ti ti-notebook" style="color:var(--coral)"></i><a href="${c.notion}" target="_blank">ヒアリング議事録</a></div>`:''} ${c.contract?`<div class="url-item"><i class="ti ti-file-text" style="color:var(--coral)"></i><a href="${c.contract}" target="_blank">契約書・資料</a></div>`:''}</div>`:''} ${c.note?`<div class="section"><div class="slabel">企業メモ</div><p style="font-size:13px;line-height:1.85">${c.note}</p></div>`:''} ${recs?`<div class="section"><div class="slabel">おすすめポイント</div><div class="rec-grid">${recs}</div></div>`:''}<div class="section"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><div class="slabel" style="margin-bottom:0">ポジション（${pos.length}件）</div><button class="bp" onclick="openAddPos('${c.id}')"><i class="ti ti-plus"></i> ポジションを追加</button></div><div class="pos-list">${posHTML}</div></div></div>`;
   document.getElementById('v-list').classList.remove('on');document.getElementById('v-detail').classList.add('on');
 }
 function showList(){document.getElementById('v-detail').classList.remove('on');document.getElementById('v-list').classList.add('on');curCoId=null;renderList();}
+
+// ── タグ入力 ──
 function handleCtag(e){if(e.key==='Enter'||e.key===','){e.preventDefault();const v=e.target.value.trim().replace(/,$/,'');if(v&&!ctags.includes(v))ctags.push(v);e.target.value='';rCPills();}}
 function remCtag(t){ctags=ctags.filter(x=>x!==t);rCPills();}
 function addCPre(t){if(!ctags.includes(t)){ctags.push(t);rCPills();}}
@@ -426,14 +492,89 @@ function rPPills(){const w=document.getElementById('ptag-wrap'),i=document.getEl
 function bPPre(){document.getElementById('ptag-presets').innerHTML='<span style="font-size:11px;color:var(--text3)">よく使う: </span>'+PTAG_PRESETS.map(t=>`<button class="ptag" onclick="addPPre('${t}')">${t}</button>`).join('');}
 function getMchks(id){return[...document.querySelectorAll(`#${id} .mchk.on`)].map(b=>b.textContent);}
 function setMchks(id,vals){document.querySelectorAll(`#${id} .mchk`).forEach(b=>b.classList.toggle('on',(vals||[]).includes(b.textContent)));}
+
+// ── 企業保存 ──
 function openCompanyModal(){editCoId=null;ctags=[];document.getElementById('cm-title').textContent='企業情報を追加';['c-name','c-loc','c-url','c-note','c-agent','c-notion','c-contract','c-rec1-title','c-rec1-body','c-rec2-title','c-rec2-body','c-rec3-title','c-rec3-body'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});['m-members','m-fudo','m-kyuyo'].forEach(id=>setMchks(id,[]));rCPills();bCPre();document.getElementById('cm').classList.add('open');}
 function openEditCompany(id){const c=db.companies.find(x=>x.id===id);if(!c)return;editCoId=id;ctags=[...(c.tags||[])];document.getElementById('cm-title').textContent='企業情報を編集';document.getElementById('c-name').value=c.name||'';document.getElementById('c-ind').value=c.industry||'IT・SaaS';document.getElementById('c-size').value=c.size||'〜30名';document.getElementById('c-loc').value=c.location||'';document.getElementById('c-url').value=c.url||'';document.getElementById('c-note').value=c.note||'';document.getElementById('c-agent').value=c.agent||'';document.getElementById('c-notion').value=c.notion||'';document.getElementById('c-contract').value=c.contract||'';[1,2,3].forEach(n=>{const r=c[`rec${n}`]||{};document.getElementById(`c-rec${n}-title`).value=r.title||'';document.getElementById(`c-rec${n}-body`).value=r.body||'';});setMchks('m-members',c.members||[]);setMchks('m-fudo',c.fudo||[]);setMchks('m-kyuyo',c.kyuyo||[]);rCPills();bCPre();document.getElementById('cm').classList.add('open');}
-function saveCompany(){const name=document.getElementById('c-name').value.trim();if(!name){alert('企業名は必須です');return;}const v=document.getElementById('ctag-in').value.trim();if(v&&!ctags.includes(v))ctags.push(v);const recs={};[1,2,3].forEach(n=>{recs[`rec${n}`]={title:document.getElementById(`c-rec${n}-title`).value.trim(),body:document.getElementById(`c-rec${n}-body`).value.trim()};});const data={name,industry:document.getElementById('c-ind').value,size:document.getElementById('c-size').value,location:document.getElementById('c-loc').value.trim(),url:document.getElementById('c-url').value.trim(),note:document.getElementById('c-note').value.trim(),agent:document.getElementById('c-agent').value.trim(),notion:document.getElementById('c-notion').value.trim(),contract:document.getElementById('c-contract').value.trim(),tags:[...ctags],members:getMchks('m-members'),fudo:getMchks('m-fudo'),kyuyo:getMchks('m-kyuyo'),created:new Date().toLocaleDateString('ja-JP'),...recs};if(editCoId){const i=db.companies.findIndex(x=>x.id===editCoId);if(i>-1)db.companies[i]={...db.companies[i],...data};}else db.companies.unshift({id:'c'+Date.now(),...data});sdb();closeModal('cm');if(editCoId&&curCoId===editCoId)openDetail(editCoId);else renderList();}
-function deleteCompany(id){if(!confirm('この企業と関連ポジションをすべて削除しますか？'))return;db.companies=db.companies.filter(c=>c.id!==id);db.positions=db.positions.filter(p=>p.companyId!==id);sdb();showList();}
+
+async function saveCompany(){
+  const name=document.getElementById('c-name').value.trim();if(!name){alert('企業名は必須です');return;}
+  const v=document.getElementById('ctag-in').value.trim();if(v&&!ctags.includes(v))ctags.push(v);
+  const recs={};[1,2,3].forEach(n=>{recs[`rec${n}`]={title:document.getElementById(`c-rec${n}-title`).value.trim(),body:document.getElementById(`c-rec${n}-body`).value.trim()};});
+  const payload={
+    id: editCoId || ('c'+Date.now()),
+    name, industry:document.getElementById('c-ind').value, size:document.getElementById('c-size').value,
+    location:document.getElementById('c-loc').value.trim(), url:document.getElementById('c-url').value.trim(),
+    note:document.getElementById('c-note').value.trim(), agent:document.getElementById('c-agent').value.trim(),
+    notion:document.getElementById('c-notion').value.trim(), contract:document.getElementById('c-contract').value.trim(),
+    tags:[...ctags], members:getMchks('m-members'), fudo:getMchks('m-fudo'), kyuyo:getMchks('m-kyuyo'),
+    created: editCoId ? (db.companies.find(x=>x.id===editCoId)||{}).created : new Date().toLocaleDateString('ja-JP'),
+    ...recs
+  };
+  showLoading('保存中...');
+  try {
+    await gasPost({action:'saveCompany',payload});
+    if(editCoId){const i=db.companies.findIndex(x=>x.id===editCoId);if(i>-1)db.companies[i]={...db.companies[i],...payload};}
+    else db.companies.unshift(payload);
+    showToast('保存しました');
+    closeModal('cm');
+    if(editCoId&&curCoId===editCoId)openDetail(editCoId);else renderList();
+  } catch(e){showToast('保存に失敗しました');}
+  hideLoading();
+}
+
+async function deleteCompany(id){
+  if(!confirm('この企業と関連ポジションをすべて削除しますか？'))return;
+  showLoading('削除中...');
+  try {
+    await gasPost({action:'deleteCompany',id});
+    db.companies=db.companies.filter(c=>c.id!==id);
+    db.positions=db.positions.filter(p=>p.companyId!==id);
+    showToast('削除しました');showList();
+  } catch(e){showToast('削除に失敗しました');}
+  hideLoading();
+}
+
+// ── ポジション保存 ──
 function openAddPos(cid){editPosId=null;curCoId=cid;ptags=[];document.getElementById('pm-title').textContent='ポジションを追加';['p-title','p-loc','p-note'].forEach(id=>document.getElementById(id).value='');document.getElementById('p-field').value='';document.getElementById('p-smin').value='';document.getElementById('p-smax').value='';document.getElementById('p-status').value='募集中';['m-shokuken','m-gyotoken','m-gender','m-gakureki','m-kyujitsu','m-rodokan'].forEach(id=>setMchks(id,[]));rPPills();bPPre();document.getElementById('pm').classList.add('open');}
 function openEditPos(pid,e){if(e)e.stopPropagation();const p=db.positions.find(x=>x.id===pid);if(!p)return;editPosId=pid;ptags=[...(p.ptags||[])];document.getElementById('pm-title').textContent='ポジションを編集';document.getElementById('p-field').value=p.field||'';document.getElementById('p-title').value=p.title||'';document.getElementById('p-type').value=p.type||'正社員';document.getElementById('p-smin').value=p.salMin||'';document.getElementById('p-smax').value=p.salMax||'';document.getElementById('p-loc').value=p.location||'';document.getElementById('p-status').value=p.status||'募集中';document.getElementById('p-note').value=p.note||'';setMchks('m-shokuken',p.shokuken||[]);setMchks('m-gyotoken',p.gyotoken||[]);setMchks('m-gender',p.gender||[]);setMchks('m-gakureki',p.gakureki||[]);setMchks('m-kyujitsu',p.kyujitsu||[]);setMchks('m-rodokan',p.rodokan||[]);rPPills();bPPre();document.getElementById('pm').classList.add('open');}
-function savePosition(){const field=document.getElementById('p-field').value;if(!field){alert('職種を選択してください');return;}const title=document.getElementById('p-title').value.trim();if(!title){alert('ポジション名は必須です');return;}const pv=document.getElementById('ptag-in').value.trim();if(pv&&!ptags.includes(pv))ptags.push(pv);const data={title,field,type:document.getElementById('p-type').value,salMin:document.getElementById('p-smin').value,salMax:document.getElementById('p-smax').value,location:document.getElementById('p-loc').value.trim(),status:document.getElementById('p-status').value,note:document.getElementById('p-note').value.trim(),ptags:[...ptags],shokuken:getMchks('m-shokuken'),gyotoken:getMchks('m-gyotoken'),gender:getMchks('m-gender'),gakureki:getMchks('m-gakureki'),kyujitsu:getMchks('m-kyujitsu'),rodokan:getMchks('m-rodokan')};if(editPosId){const i=db.positions.findIndex(x=>x.id===editPosId);if(i>-1)db.positions[i]={...db.positions[i],...data};}else db.positions.push({id:'p'+Date.now(),companyId:curCoId,...data});sdb();closeModal('pm');if(curCoId)openDetail(curCoId);}
-function deletePos(pid,e){if(e)e.stopPropagation();if(!confirm('このポジションを削除しますか？'))return;db.positions=db.positions.filter(p=>p.id!==pid);sdb();if(curCoId)openDetail(curCoId);}
+
+async function savePosition(){
+  const field=document.getElementById('p-field').value;if(!field){alert('職種を選択してください');return;}
+  const title=document.getElementById('p-title').value.trim();if(!title){alert('ポジション名は必須です');return;}
+  const pv=document.getElementById('ptag-in').value.trim();if(pv&&!ptags.includes(pv))ptags.push(pv);
+  const payload={
+    id: editPosId || ('p'+Date.now()),
+    companyId: curCoId, title, field,
+    type:document.getElementById('p-type').value, salMin:document.getElementById('p-smin').value,
+    salMax:document.getElementById('p-smax').value, location:document.getElementById('p-loc').value.trim(),
+    status:document.getElementById('p-status').value, note:document.getElementById('p-note').value.trim(),
+    ptags:[...ptags], shokuken:getMchks('m-shokuken'), gyotoken:getMchks('m-gyotoken'),
+    gender:getMchks('m-gender'), gakureki:getMchks('m-gakureki'),
+    kyujitsu:getMchks('m-kyujitsu'), rodokan:getMchks('m-rodokan')
+  };
+  showLoading('保存中...');
+  try {
+    await gasPost({action:'savePosition',payload});
+    if(editPosId){const i=db.positions.findIndex(x=>x.id===editPosId);if(i>-1)db.positions[i]={...db.positions[i],...payload};}
+    else db.positions.push(payload);
+    showToast('保存しました');
+    closeModal('pm');if(curCoId)openDetail(curCoId);
+  } catch(e){showToast('保存に失敗しました');}
+  hideLoading();
+}
+
+async function deletePos(pid,e){
+  if(e)e.stopPropagation();if(!confirm('このポジションを削除しますか？'))return;
+  showLoading('削除中...');
+  try {
+    await gasPost({action:'deletePosition',id:pid});
+    db.positions=db.positions.filter(p=>p.id!==pid);
+    showToast('削除しました');if(curCoId)openDetail(curCoId);
+  } catch(e){showToast('削除に失敗しました');}
+  hideLoading();
+}
+
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 </script>
 </body>
